@@ -16,7 +16,13 @@ const ko: Translations = {
 
   // App
   'newtab.options': '옵션',
-  'newtab.empty': '사용할 수 있는 북마크 그룹이 없습니다.',
+  'newtab.emptyFirstBookmark':
+    '다른 페이지에서 ☆ 버튼이나 Ctrl+D(Mac은 ⌘D)로 북마크를 저장하면 다음 새 탭부터 여기에 표시됩니다.',
+  'newtab.emptyHidden': '모든 북마크 그룹이 숨겨져 있습니다.',
+  'newtab.search': '북마크 검색',
+  'newtab.searchShortcut':
+    '페이지를 한 번 누른 뒤에는 Ctrl+K(Mac은 ⌘K)로도 열 수 있습니다.',
+  'newtab.showGroups': '표시할 그룹 고르기',
   'newtab.scene': '현재 Scene',
   'background.motion.play': '배경 움직임 재생',
   'background.motion.pause': '배경 움직임 일시 정지',

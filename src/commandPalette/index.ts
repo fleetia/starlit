@@ -1,5 +1,9 @@
 export { CommandPalette, type CommandPaletteCopy } from './CommandPalette';
 export {
+  useCommandPaletteState,
+  type CommandPaletteState,
+} from './useCommandPaletteState';
+export {
   createPaletteResults,
   getPaletteResultKey,
   rankPaletteResults,

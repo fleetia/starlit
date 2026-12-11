@@ -4,7 +4,7 @@ import {
   type MouseEvent,
   type ReactElement,
 } from 'react';
-import { IconButton, Text } from '@fleetia/lagrange';
+import { Button, IconButton, Text } from '@fleetia/lagrange';
 
 import { useTranslation } from '../i18n';
 import {
@@ -42,7 +42,10 @@ type BookmarkGroupDescriptor = {
   key: string;
 };
 
+export type BookmarkEmptyReason = 'hidden-groups' | 'no-bookmarks';
+
 type BookmarkGroupsViewProps = {
+  emptyReason: BookmarkEmptyReason;
   expandedLayout: ExpandedGroupsLayout;
   gridSettings: GridSettings;
   groups: Bookmark[];
@@ -54,10 +57,12 @@ type BookmarkGroupsViewProps = {
     bookmarkId: string,
     isFolder: boolean,
   ) => void;
+  onShowGroupSettings: () => void;
   size: number;
 };
 
 export function BookmarkGroupsView({
+  emptyReason,
   expandedLayout,
   gridSettings,
   groups,
@@ -65,6 +70,7 @@ export function BookmarkGroupsView({
   isOpenInNewTab,
   layout,
   onOpenContextMenu,
+  onShowGroupSettings,
   size,
 }: BookmarkGroupsViewProps): ReactElement {
   const { t } = useTranslation();
@@ -188,8 +194,22 @@ export function BookmarkGroupsView({
 
   if (groupDescriptors.length === 0) {
     return (
-      <section className="starlit-empty" style={surfaceStyle}>
-        <Text tone="muted">{t('newtab.empty')}</Text>
+      <section
+        className="starlit-empty"
+        data-empty-reason={emptyReason}
+        data-starlit-part="empty-groups"
+        style={surfaceStyle}
+      >
+        {emptyReason === 'hidden-groups' ? (
+          <>
+            <Text tone="muted">{t('newtab.emptyHidden')}</Text>
+            <Button onClick={onShowGroupSettings} size="compact">
+              {t('newtab.showGroups')}
+            </Button>
+          </>
+        ) : (
+          <Text tone="muted">{t('newtab.emptyFirstBookmark')}</Text>
+        )}
       </section>
     );
   }

@@ -171,16 +171,36 @@ function findFolderByRoute(
   return null;
 }
 
+// Chrome's tree has one unnamed root whose children are the bookmarks bar and
+// the other built-in folders. Starting from those children shows the bookmarks
+// bar contents on the first screen instead of a single extra folder tile.
+function getUnnamedChromeRoot(bookmarks: Bookmark[]): Bookmark | null {
+  const [root] = bookmarks;
+  if (
+    bookmarks.length !== 1 ||
+    !root ||
+    root.route === undefined ||
+    root.route.length > 0 ||
+    !root.children ||
+    root.children.length === 0
+  ) {
+    return null;
+  }
+
+  return root;
+}
+
 export function getBookmarksAtRoot(
   bookmarks: Bookmark[],
   rootPath: string[],
   rootId?: string,
   siblingOrder: Record<string, string[]> = {},
 ): Bookmark[] {
-  if (rootPath.length === 0) return bookmarks;
   const folder =
-    (rootId ? findFolderById(bookmarks, rootId) : null) ??
-    findFolderByRoute(bookmarks, rootPath);
+    rootPath.length === 0
+      ? getUnnamedChromeRoot(bookmarks)
+      : ((rootId ? findFolderById(bookmarks, rootId) : null) ??
+        findFolderByRoute(bookmarks, rootPath));
   if (!folder) return bookmarks;
 
   const groups: Bookmark[] = [
