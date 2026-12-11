@@ -13,18 +13,14 @@ export type BookmarkPage = {
 
 export function getBookmarkEntries(folder: Bookmark): BookmarkEntry[] {
   return [
-    ...(folder.children ?? []).map(
-      (data): BookmarkEntry => ({
-        data,
-        type: 'folder',
-      }),
-    ),
-    ...(folder.list ?? []).map(
-      (data): BookmarkEntry => ({
-        data,
-        type: 'bookmark',
-      }),
-    ),
+    ...(folder.children ?? []).map((data): BookmarkEntry => ({
+      data,
+      type: 'folder',
+    })),
+    ...(folder.list ?? []).map((data): BookmarkEntry => ({
+      data,
+      type: 'bookmark',
+    })),
   ];
 }
 

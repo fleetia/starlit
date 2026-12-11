@@ -208,14 +208,12 @@ export function createPaletteResults({
 }: CreatePaletteResultsOptions): PaletteResult[] {
   return [
     ...flattenBookmarks(bookmarks, currentSceneRootId),
-    ...scenes.map(
-      (scene): PaletteResult => ({
-        category: 'scene',
-        isCurrentScene: scene.id === activeSceneId,
-        sceneId: scene.id,
-        title: scene.name,
-      }),
-    ),
+    ...scenes.map((scene): PaletteResult => ({
+      category: 'scene',
+      isCurrentScene: scene.id === activeSceneId,
+      sceneId: scene.id,
+      title: scene.name,
+    })),
     ...Object.entries(settingsLabels).map(
       ([destination, title]): PaletteResult => ({
         category: 'settings',

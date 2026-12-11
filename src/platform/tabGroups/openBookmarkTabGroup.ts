@@ -184,7 +184,7 @@ export async function openBookmarkTabGroup(
   try {
     groupId = await chrome.tabs.group({
       createProperties: { windowId: currentTab.windowId },
-      tabIds: createdTabIds,
+      tabIds: [firstTabId, ...createdTabIds.slice(1)],
     });
   } catch {
     return {
