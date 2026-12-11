@@ -31,6 +31,7 @@ import {
 } from '../bookmarks/bookmarkTree';
 import { useBookmarkActions } from '../bookmarks/useBookmarkActions';
 import { useBookmarks } from '../bookmarks/useBookmarks';
+import { flattenItems } from '../platform/bookmarks/chromeBookmarks';
 import { useBookmarkTreePrefs } from '../bookmarks/useBookmarkTreePrefs';
 import { useGroupPreferences } from '../bookmarks/useGroupPreferences';
 import { useStorageState } from '../hooks/useStorageState';
@@ -66,6 +67,7 @@ import { FirstInstallTutorial } from '../tutorial';
 import {
   CommandPalette,
   createPaletteResults,
+  useCommandPaletteState,
   type PaletteResult,
 } from '../commandPalette';
 import {
@@ -278,6 +280,11 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
     () => getBookmarksAtRoot(orderedTree, rootPath, rootId, siblingOrder),
     [orderedTree, rootId, rootPath, siblingOrder],
   );
+  const hasBookmarks = useMemo(
+    () => flattenItems(bookmarks).length > 0,
+    [bookmarks],
+  );
+  const paletteState = useCommandPaletteState();
   const {
     groupPreferences,
     isLoaded: areGroupPreferencesLoaded,
@@ -543,6 +550,18 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
   };
   const sanitizedCustomCSS = useMemo(() => sanitizeCSS(customCSS), [customCSS]);
   const isOverlayEditing = overlayEditPreview !== null;
+  const isPaletteEnabled =
+    areSettingsSourcesLoaded &&
+    !isSettingsOpen &&
+    !isOverlayEditing &&
+    !overlayImageActions.isProcessing &&
+    !sceneController.isProcessing &&
+    settingsContextMenuPoint === null &&
+    widgetContextTarget === null &&
+    bookmarkActions.contextTarget === null &&
+    overlayImageActions.menuTarget === null &&
+    pendingScene === null &&
+    !isApplyingScene;
   const isSettingsContextMenuEnabled =
     areSettingsSourcesLoaded &&
     !isSettingsOpen &&
@@ -670,6 +689,7 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
           />
         ) : null}
         <BookmarkGroupsView
+          emptyReason={hasBookmarks ? 'hidden-groups' : 'no-bookmarks'}
           expandedLayout={expandedLayout}
           gridSettings={gridSettings}
           groups={orderedBookmarks}
@@ -677,6 +697,9 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
           isOpenInNewTab={settings.isOpenInNewTab}
           layout={settings.iconLayout}
           onOpenContextMenu={handleBookmarkContextMenu}
+          onShowGroupSettings={() =>
+            openSettings('groups', settingsTriggerRef.current)
+          }
           size={size}
         />
       </main>
@@ -697,6 +720,17 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
             {sceneController.activeScene.name}
           </span>
         ) : null}
+        <Button
+          aria-keyshortcuts="Control+K Meta+K"
+          data-starlit-part="search-trigger"
+          disabled={!isPaletteEnabled}
+          onClick={() => paletteState.setOpen(true)}
+          size="compact"
+          title={t('newtab.searchShortcut')}
+          variant="quiet"
+        >
+          {t('newtab.search')}
+        </Button>
         <IconButton
           ref={settingsTriggerRef}
           data-starlit-part="settings-trigger"
@@ -872,22 +906,11 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
           placeholder: t('palette.placeholder'),
           title: t('palette.title'),
         }}
-        isEnabled={
-          areSettingsSourcesLoaded &&
-          !isSettingsOpen &&
-          !isOverlayEditing &&
-          !overlayImageActions.isProcessing &&
-          !sceneController.isProcessing &&
-          settingsContextMenuPoint === null &&
-          widgetContextTarget === null &&
-          bookmarkActions.contextTarget === null &&
-          overlayImageActions.menuTarget === null &&
-          pendingScene === null &&
-          !isApplyingScene
-        }
+        isEnabled={isPaletteEnabled}
         onActivate={activatePaletteResult}
         onActivationError={() => setPaletteActionError(true)}
         results={paletteResults}
+        state={paletteState}
       />
       <Dialog
         className={lagrangeThemeClass}
@@ -956,6 +979,7 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
         ) : null}
       </Dialog>
       <FirstInstallTutorial
+        hasBookmarks={hasBookmarks}
         isAppReady={areSettingsSourcesLoaded}
         locale={locale}
       />

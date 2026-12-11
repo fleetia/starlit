@@ -77,6 +77,49 @@ describe('bookmark tree', () => {
     ]);
   });
 
+  it('starts from the built-in folders under the unnamed Chrome root', () => {
+    const chromeRoot: Bookmark = {
+      children: [
+        {
+          id: '1',
+          list: [{ id: 'bar-link', title: 'Docs', url: 'https://docs.test' }],
+          route: ['Bookmarks Bar'],
+          title: 'Bookmarks Bar',
+        },
+        {
+          id: '2',
+          list: [{ id: 'other-link', title: 'Mail', url: 'https://mail.test' }],
+          route: ['Other bookmarks'],
+          title: 'Other bookmarks',
+        },
+      ],
+      id: '0',
+      list: [],
+      route: [],
+      title: 'Bookmarks',
+    };
+
+    expect(
+      getBookmarksAtRoot([chromeRoot], []).map((group) => group.id),
+    ).toEqual(['1', '2']);
+    expect(
+      getBookmarksAtRoot([chromeRoot], [], undefined, {
+        [getBookmarkIdKey('0')]: [getBookmarkIdKey('2'), getBookmarkIdKey('1')],
+      }).map((group) => group.id),
+    ).toEqual(['2', '1']);
+  });
+
+  it('keeps the top level as is when it is not a single unnamed Chrome root', () => {
+    expect(getBookmarksAtRoot(TREE, []).map((group) => group.id)).toEqual([
+      'root',
+    ]);
+
+    const cachedLists: Bookmark[] = [
+      { id: 'legacy', list: [], title: 'default' },
+    ];
+    expect(getBookmarksAtRoot(cachedLists, [])).toBe(cachedLists);
+  });
+
   it('selects deeply nested groups as a new root', () => {
     expect(
       getBookmarksAtRoot(TREE, ['Root', 'B']).map((item) => item.id),

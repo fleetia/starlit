@@ -25,7 +25,11 @@ beforeEach((): void => {
 describe('FirstInstallTutorial', () => {
   it('waits for app readiness and ignores profiles without a pending marker', async () => {
     const { unmount } = render(
-      <FirstInstallTutorial isAppReady={false} locale="ko" />,
+      <FirstInstallTutorial
+        hasBookmarks={false}
+        isAppReady={false}
+        locale="ko"
+      />,
     );
 
     await waitFor(() => expect(storageMocks.get).toHaveBeenCalledOnce());
@@ -33,13 +37,28 @@ describe('FirstInstallTutorial', () => {
     unmount();
 
     storageMocks.get.mockResolvedValue(undefined);
-    render(<FirstInstallTutorial isAppReady locale="ko" />);
+    render(
+      <FirstInstallTutorial hasBookmarks={false} isAppReady locale="ko" />,
+    );
     await waitFor(() => expect(storageMocks.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('skips the tutorial for profiles that already have bookmarks', async () => {
+    render(<FirstInstallTutorial hasBookmarks isAppReady locale="en" />);
+
+    await waitFor(() =>
+      expect(storageMocks.set).toHaveBeenCalledWith({
+        tutorialStatus: 'completed',
+      }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('moves through four steps and links to localized guide sections', async () => {
-    render(<FirstInstallTutorial isAppReady locale="en" />);
+    render(
+      <FirstInstallTutorial hasBookmarks={false} isAppReady locale="en" />,
+    );
     await screen.findByText('Step 1 of 4');
     await waitFor(() =>
       expect(document.activeElement).toBe(
@@ -70,7 +89,9 @@ describe('FirstInstallTutorial', () => {
 
   it('keeps the tutorial open and reports a persistence failure', async () => {
     storageMocks.set.mockRejectedValue(new Error('write failed'));
-    render(<FirstInstallTutorial isAppReady locale="ko" />);
+    render(
+      <FirstInstallTutorial hasBookmarks={false} isAppReady locale="ko" />,
+    );
     await screen.findByText('4단계 중 1단계');
 
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
@@ -84,7 +105,9 @@ describe('FirstInstallTutorial', () => {
   });
 
   it('persists completion when the close control dismisses the tutorial', async () => {
-    render(<FirstInstallTutorial isAppReady locale="ja" />);
+    render(
+      <FirstInstallTutorial hasBookmarks={false} isAppReady locale="ja" />,
+    );
     await screen.findByText('4ステップ中1');
 
     fireEvent.click(

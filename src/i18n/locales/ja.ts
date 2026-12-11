@@ -16,7 +16,13 @@ const ja: Translations = {
 
   // App
   'newtab.options': 'オプション',
-  'newtab.empty': '利用できるブックマークグループがありません。',
+  'newtab.emptyFirstBookmark':
+    'ほかのページで ☆ ボタンか Ctrl+D（Mac は ⌘D）でブックマークすると、次の新しいタブからここに表示されます。',
+  'newtab.emptyHidden': 'すべてのブックマークグループが非表示です。',
+  'newtab.search': 'ブックマークを検索',
+  'newtab.searchShortcut':
+    'ページを一度クリックした後は Ctrl+K（Mac は ⌘K）でも開けます。',
+  'newtab.showGroups': '表示するグループを選ぶ',
   'bookmarks.defaultRoot': 'ブックマーク',
   'newtab.scene': '現在のScene',
   'background.motion.play': '背景モーションを再生',

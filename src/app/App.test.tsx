@@ -32,6 +32,7 @@ import { App } from './App';
 
 const appState = vi.hoisted(() => ({
   activeScene: null as ScenePresetV1 | null,
+  visibleBookmarks: null as Bookmark[] | null,
   bookmarks: [
     {
       id: 'folder-work',
@@ -242,7 +243,7 @@ vi.mock('../bookmarks/useGroupPreferences', () => ({
   useGroupPreferences: () => ({
     groupPreferences: [{ key: getBookmarkIdKey('folder-work'), visible: true }],
     isLoaded: loadingState.groupPreferences,
-    orderedBookmarks: appState.bookmarks,
+    orderedBookmarks: appState.visibleBookmarks ?? appState.bookmarks,
     toggleVisibility: appMocks.toggleVisibility,
     updateGroupPreferences: appMocks.updateGroupPreferences,
   }),
@@ -455,6 +456,7 @@ function createActiveScene(image: OverlayImageLayer): ScenePresetV1 {
 
 beforeEach((): void => {
   appState.activeScene = null;
+  appState.visibleBookmarks = null;
   appState.bookmarks = structuredClone(initialBookmarks);
   appState.expandedGroupsState = structuredClone(initialExpandedGroupsState);
   appState.gridSettings = structuredClone(initialGridSettings);
@@ -566,6 +568,61 @@ describe('App', () => {
     fireEvent.keyDown(document, { ctrlKey: true, key: 'k' });
     expect(screen.queryByRole('dialog', { name: 'Search Starlit' })).toBeNull();
     expect(appMocks.applyScene).not.toHaveBeenCalled();
+  });
+
+  it('opens bookmark search from the toolbar and returns focus to it', async () => {
+    renderApp();
+
+    const searchButton = screen.getByRole('button', {
+      name: 'Search bookmarks',
+    });
+    expect(searchButton.getAttribute('aria-keyshortcuts')).toBe(
+      'Control+K Meta+K',
+    );
+    await waitFor(() => expect(searchButton).toHaveProperty('disabled', false));
+    searchButton.focus();
+    fireEvent.click(searchButton);
+
+    const palette = await screen.findByRole('dialog', {
+      name: 'Search Starlit',
+    });
+    fireEvent.keyDown(within(palette).getByRole('combobox'), {
+      key: 'Escape',
+    });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(searchButton);
+  });
+
+  it('explains how to save a first bookmark when Chrome has none', () => {
+    appState.bookmarks = [];
+    renderApp();
+
+    expect(
+      screen.getByText(
+        'Bookmark any page with the ☆ button or Ctrl+D (⌘D on Mac), and it appears here from your next new tab.',
+      ),
+    ).toBeDefined();
+    expect(
+      screen.queryByRole('button', { name: 'Choose visible groups' }),
+    ).toBeNull();
+  });
+
+  it('points to group settings when every bookmark group is hidden', async () => {
+    appState.visibleBookmarks = [];
+    renderApp();
+
+    expect(screen.getByText('All bookmark groups are hidden.')).toBeDefined();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Choose visible groups' }),
+    );
+
+    expect(
+      await screen.findByRole('tab', {
+        name: 'Bookmark groups',
+        selected: true,
+      }),
+    ).toBeDefined();
   });
 
   it('shows localized feedback when a palette command rejects', async () => {

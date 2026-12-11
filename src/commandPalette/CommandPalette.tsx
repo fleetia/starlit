@@ -4,6 +4,10 @@ import { lagrangeThemeClass } from '@fleetia/lagrange/theme';
 
 import { getPaletteResultKey, rankPaletteResults } from './ranking';
 import type { PaletteResult } from './types';
+import {
+  useCommandPaletteState,
+  type CommandPaletteState,
+} from './useCommandPaletteState';
 import * as styles from './CommandPalette.css';
 
 export type CommandPaletteCopy = {
@@ -25,6 +29,7 @@ type CommandPaletteProps = {
   onActivate: (result: PaletteResult) => void | Promise<void>;
   onActivationError: (error: unknown) => void;
   results: readonly PaletteResult[];
+  state?: CommandPaletteState;
 };
 
 function getCategoryLabel(
@@ -61,11 +66,12 @@ export function CommandPalette({
   onActivate,
   onActivationError,
   results,
+  state,
 }: CommandPaletteProps): ReactElement {
-  const [isOpen, setIsOpen] = useState(false);
+  const ownState = useCommandPaletteState();
+  const { isOpen, restoreFocusRef, setOpen } = state ?? ownState;
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
   const rankedResults = useMemo(
     () => rankPaletteResults(results, query),
@@ -93,7 +99,7 @@ export function CommandPalette({
       if (isOpen && event.key === 'Escape') {
         event.preventDefault();
         setQuery('');
-        setIsOpen(false);
+        setOpen(false);
         return;
       }
 
@@ -108,19 +114,13 @@ export function CommandPalette({
       }
 
       event.preventDefault();
-      if (!isOpen) {
-        restoreFocusRef.current =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
-      }
       setQuery('');
-      setIsOpen(true);
+      setOpen(true);
     }
 
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [isEnabled, isOpen]);
+  }, [isEnabled, isOpen, setOpen]);
 
   useEffect(() => {
     if (wasOpenRef.current && !isOpen) {
@@ -128,10 +128,10 @@ export function CommandPalette({
       restoreFocusRef.current = null;
     }
     wasOpenRef.current = isOpen;
-  }, [isOpen]);
+  }, [isOpen, restoreFocusRef]);
 
   function handleOpenChange(nextIsOpen: boolean): void {
-    setIsOpen(nextIsOpen);
+    setOpen(nextIsOpen);
     if (!nextIsOpen) {
       setQuery('');
     }
@@ -141,7 +141,7 @@ export function CommandPalette({
     const result = resultByKey.get(value);
     if (!result) return;
 
-    setIsOpen(false);
+    setOpen(false);
     setQuery('');
     void Promise.resolve()
       .then(() => onActivate(result))

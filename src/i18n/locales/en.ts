@@ -16,7 +16,13 @@ const en: Translations = {
 
   // App
   'newtab.options': 'Options',
-  'newtab.empty': 'No bookmark groups are available.',
+  'newtab.emptyFirstBookmark':
+    'Bookmark any page with the ☆ button or Ctrl+D (⌘D on Mac), and it appears here from your next new tab.',
+  'newtab.emptyHidden': 'All bookmark groups are hidden.',
+  'newtab.search': 'Search bookmarks',
+  'newtab.searchShortcut':
+    'After clicking the page, Ctrl+K (⌘K on Mac) also opens search.',
+  'newtab.showGroups': 'Choose visible groups',
   'bookmarks.defaultRoot': 'Bookmarks',
   'newtab.scene': 'Current Scene',
   'background.motion.play': 'Play background motion',

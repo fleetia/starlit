@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Button, Dialog, Inline, Stack, Text } from '@fleetia/lagrange';
 
 import { createGuideHref } from '../guide/guideRoute';
@@ -8,6 +8,7 @@ import { getTutorialCopy } from './tutorialCopy';
 import { useTutorialStatus } from './useTutorialStatus';
 
 type FirstInstallTutorialProps = {
+  hasBookmarks: boolean;
   isAppReady: boolean;
   locale: Locale;
 };
@@ -15,6 +16,7 @@ type FirstInstallTutorialProps = {
 const STEP_COUNT = 4;
 
 export function FirstInstallTutorial({
+  hasBookmarks,
   isAppReady,
   locale,
 }: FirstInstallTutorialProps): ReactElement | null {
@@ -26,7 +28,16 @@ export function FirstInstallTutorial({
   const copy = getTutorialCopy(locale);
   const step = copy.steps[stepIndex];
   const isLastStep = stepIndex === STEP_COUNT - 1;
-  const isOpen = isAppReady && isLoaded && status === 'pending';
+  const isPending = isAppReady && isLoaded && status === 'pending';
+  const isOpen = isPending && !hasBookmarks;
+
+  // People who already have bookmarks start from their grid. The tutorial is
+  // marked done so it does not appear later if their bookmarks change.
+  useEffect(() => {
+    if (isPending && hasBookmarks) {
+      void complete().catch(() => undefined);
+    }
+  }, [complete, hasBookmarks, isPending]);
 
   if (!step || !isOpen) {
     return null;
