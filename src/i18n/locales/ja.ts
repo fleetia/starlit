@@ -17,6 +17,7 @@ const ja: Translations = {
   // App
   'newtab.options': 'オプション',
   'newtab.empty': '利用できるブックマークグループがありません。',
+  'bookmarks.defaultRoot': 'ブックマーク',
   'newtab.scene': '現在のScene',
   'background.motion.play': '背景モーションを再生',
   'background.motion.pause': '背景モーションを一時停止',

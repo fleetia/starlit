@@ -17,6 +17,7 @@ const ko: Translations = {
   // App
   'newtab.options': '옵션',
   'newtab.empty': '사용할 수 있는 북마크 그룹이 없습니다.',
+  'bookmarks.defaultRoot': '북마크',
   'newtab.scene': '현재 Scene',
   'background.motion.play': '배경 움직임 재생',
   'background.motion.pause': '배경 움직임 일시 정지',

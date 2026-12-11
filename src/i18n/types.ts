@@ -10,6 +10,7 @@ export type TranslationKey =
   | 'pagination.pages'
   | 'newtab.options'
   | 'newtab.empty'
+  | 'bookmarks.defaultRoot'
   | 'newtab.scene'
   | 'background.motion.play'
   | 'background.motion.pause'

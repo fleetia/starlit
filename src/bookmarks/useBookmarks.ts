@@ -12,6 +12,7 @@ import chromeBookmarks, {
   convertTree,
   flattenItems,
 } from '../platform/bookmarks/chromeBookmarks';
+import { localizeDefaultRoots } from './defaultRoot';
 import { DEFAULT_BOOKMARKS } from './defaults';
 import { decodeBookmarks } from './storageDecoders';
 import type { Bookmark } from './types';
@@ -48,7 +49,7 @@ function resolveFolderFavicons(
   };
 }
 
-export function useBookmarks(): UseBookmarksReturn {
+export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   const {
     value: bookmarks,
     setValue: setBookmarks,
@@ -118,8 +119,11 @@ export function useBookmarks(): UseBookmarksReturn {
   }, [isStorageLoaded, refreshBookmarks]);
 
   const resolvedBookmarks = useMemo(
-    () => bookmarks.map((folder) => resolveFolderFavicons(folder, favicons)),
-    [bookmarks, favicons],
+    () =>
+      localizeDefaultRoots(bookmarks, defaultRootTitle).map((folder) =>
+        resolveFolderFavicons(folder, favicons),
+      ),
+    [bookmarks, defaultRootTitle, favicons],
   );
 
   const handleDeleteBookmark = async (bookmarkId: string): Promise<void> => {
