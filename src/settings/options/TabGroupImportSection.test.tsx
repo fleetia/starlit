@@ -34,7 +34,7 @@ const bookmarksGetChildren =
 const bookmarksCreate =
   vi.fn<
     (
-      bookmark: chrome.bookmarks.BookmarkCreateArg,
+      bookmark: chrome.bookmarks.CreateDetails,
     ) => Promise<chrome.bookmarks.BookmarkTreeNode>
   >();
 const bookmarksRemoveTree = vi.fn<() => Promise<void>>();
@@ -81,6 +81,7 @@ beforeEach((): void => {
       collapsed: false,
       color: 'blue',
       id: 7,
+      shared: false,
       title: 'Work',
       windowId: 1,
     },
@@ -89,6 +90,7 @@ beforeEach((): void => {
     collapsed: false,
     color: 'blue',
     id: 7,
+    shared: false,
     title: 'Work',
     windowId: 1,
   });
@@ -98,11 +100,13 @@ beforeEach((): void => {
       audible: false,
       autoDiscardable: true,
       discarded: false,
+      frozen: false,
       groupId: 7,
       height: 800,
       highlighted: false,
       incognito: false,
       index: 0,
+      lastAccessed: 0,
       mutedInfo: { muted: false },
       pinned: false,
       selected: false,
@@ -120,10 +124,12 @@ beforeEach((): void => {
           children: [],
           id: 'target',
           parentId: '0',
+          syncing: false,
           title: 'Bookmarks Bar',
         },
       ],
       id: '0',
+      syncing: false,
       title: '',
     },
   ]);
@@ -132,6 +138,7 @@ beforeEach((): void => {
       children: [],
       id: 'target',
       parentId: '0',
+      syncing: false,
       title: 'Bookmarks Bar',
     },
   ]);
@@ -140,6 +147,7 @@ beforeEach((): void => {
     ...(bookmark.url ? { url: bookmark.url } : { children: [] }),
     id: bookmark.url ? 'bookmark' : 'folder',
     parentId: bookmark.parentId,
+    syncing: false,
     title: bookmark.title ?? '',
   }));
   bookmarksRemoveTree.mockResolvedValue(undefined);
@@ -347,6 +355,7 @@ describe('TabGroupImportSection', () => {
       children: [],
       id: 'folder',
       parentId: 'target',
+      syncing: false,
       title: 'Work',
     });
     await screen.findByText(/Import result: 1 imported/);
@@ -379,22 +388,37 @@ describe('TabGroupImportSection', () => {
         children: [
           {
             children: [
-              { children: [], id: 'work-1', parentId: 'target', title: 'Work' },
-              { children: [], id: 'work-2', parentId: 'target', title: 'Work' },
+              {
+                children: [],
+                id: 'work-1',
+                parentId: 'target',
+                syncing: false,
+                title: 'Work',
+              },
+              {
+                children: [],
+                id: 'work-2',
+                parentId: 'target',
+                syncing: false,
+                title: 'Work',
+              },
               {
                 children: [],
                 id: 'managed',
                 parentId: 'target',
+                syncing: false,
                 title: 'Managed',
                 unmodifiable: 'managed',
               },
             ],
             id: 'target',
             parentId: '0',
+            syncing: false,
             title: 'Bookmarks Bar',
           },
         ],
         id: '0',
+        syncing: false,
         title: '',
       },
     ]);

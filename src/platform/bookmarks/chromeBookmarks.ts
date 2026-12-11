@@ -1,6 +1,11 @@
 import type { Bookmark, BookmarkItem } from '../../bookmarks/types';
 
-type ChromeBookmarkNode = chrome.bookmarks.BookmarkTreeNode;
+type ChromeBookmarkNode = Pick<
+  chrome.bookmarks.BookmarkTreeNode,
+  'id' | 'title' | 'unmodifiable' | 'url'
+> & {
+  children?: ChromeBookmarkNode[];
+};
 
 export type WritableBookmarkFolder = {
   id: string;
