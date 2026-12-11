@@ -222,7 +222,7 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
     handleUpdateFavicon,
     isLoaded: areBookmarksLoaded,
     refreshBookmarks,
-  } = useBookmarks();
+  } = useBookmarks(t('bookmarks.defaultRoot'));
   const {
     gridSettings,
     isLoaded: isGridSettingsLoaded,

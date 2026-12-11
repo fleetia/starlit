@@ -130,7 +130,7 @@ describe('useBookmarks', () => {
       },
     );
     chromeBookmarkMocks.getTree.mockReturnValue(treePromise);
-    const { result } = renderHook(() => useBookmarks());
+    const { result } = renderHook(() => useBookmarks('북마크'));
 
     await act(async (): Promise<void> => {
       await Promise.resolve();
@@ -147,7 +147,7 @@ describe('useBookmarks', () => {
   });
 
   it('removes matching bookmarks from top-level and nested folders', async () => {
-    const { result } = renderHook(() => useBookmarks());
+    const { result } = renderHook(() => useBookmarks('북마크'));
     await flushBookmarkEffects();
 
     expect(result.current.isLoaded).toBe(true);
@@ -168,7 +168,7 @@ describe('useBookmarks', () => {
     const warning = vi
       .spyOn(console, 'warn')
       .mockImplementation(() => undefined);
-    const { result } = renderHook(() => useBookmarks());
+    const { result } = renderHook(() => useBookmarks('북마크'));
     await flushBookmarkEffects();
     storageState.setBookmarks.mockRejectedValueOnce(
       new Error('cache unavailable'),
@@ -196,7 +196,7 @@ describe('useBookmarks', () => {
       'bookmark-1': 'data:image/png;base64,custom',
     });
     faviconMocks.removeFavicon.mockResolvedValue({});
-    const { result } = renderHook(() => useBookmarks());
+    const { result } = renderHook(() => useBookmarks('북마크'));
     await flushBookmarkEffects();
 
     await act(async (): Promise<void> => {
@@ -238,7 +238,7 @@ describe('useBookmarks', () => {
     faviconMocks.cacheFavicons.mockResolvedValue({
       'bookmark-1': currentFavicon,
     });
-    const { result } = renderHook(() => useBookmarks());
+    const { result } = renderHook(() => useBookmarks('북마크'));
 
     await waitFor(() =>
       expect(result.current.bookmarks[0]?.list?.[0]?.favicon).toBe(

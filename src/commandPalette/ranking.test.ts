@@ -55,3 +55,66 @@ describe('rankPaletteResults', () => {
     expect(rankPaletteResults(results, '', 2)).toHaveLength(2);
   });
 });
+
+describe('rankPaletteResults URL search', () => {
+  const urlResults: PaletteResult[] = [
+    {
+      bookmarkId: 'docs',
+      category: 'bookmark',
+      isCurrentScene: false,
+      path: ['Nested'],
+      title: 'QA exact bookmark',
+      url: 'https://docs.example.com/team/start?lang=ko',
+    },
+    {
+      bookmarkId: 'venue',
+      category: 'bookmark',
+      isCurrentScene: false,
+      path: ['Events'],
+      title: 'Workshop schedule',
+      url: 'https://example.com/venue/%EC%84%9C%EC%9A%B8?day=2',
+    },
+    {
+      bookmarkId: 'broken',
+      category: 'bookmark',
+      isCurrentScene: false,
+      path: ['Broken'],
+      title: 'Broken link',
+      url: 'https://broken.example.com/%E0%A4%A',
+    },
+  ];
+
+  function idsFor(query: string): string[] {
+    return rankPaletteResults(urlResults, query).flatMap((result) =>
+      result.category === 'bookmark' ? [result.bookmarkId] : [],
+    );
+  }
+
+  it.each([
+    'https://docs.example.com/team/start?lang=ko',
+    'docs.example.com/team/start',
+    'docs.example.com/team/start?lang=ko',
+    'www.docs.example.com/team',
+    'docs.example.com',
+    '/team/start',
+    'QA exact',
+  ])('finds a bookmark by %s', (query) => {
+    expect(idsFor(query)).toContain('docs');
+  });
+
+  it('finds a readable Korean path and its encoded form', () => {
+    expect(idsFor('서울')).toEqual(['venue']);
+    expect(idsFor('example.com/venue/서울')).toEqual(['venue']);
+    expect(idsFor('%EC%84%9C%EC%9A%B8')).toEqual(['venue']);
+  });
+
+  it('keeps searching when a stored URL is malformed', () => {
+    expect(idsFor('broken.example.com/%e0')).toEqual(['broken']);
+    expect(idsFor('%E0%A4%A')).toEqual(['broken']);
+  });
+
+  it('does not match every bookmark through the URL scheme', () => {
+    expect(idsFor('ht')).toEqual([]);
+    expect(idsFor('https')).toEqual([]);
+  });
+});

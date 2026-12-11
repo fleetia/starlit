@@ -17,6 +17,7 @@ const en: Translations = {
   // App
   'newtab.options': 'Options',
   'newtab.empty': 'No bookmark groups are available.',
+  'bookmarks.defaultRoot': 'Bookmarks',
   'newtab.scene': 'Current Scene',
   'background.motion.play': 'Play background motion',
   'background.motion.pause': 'Pause background motion',
