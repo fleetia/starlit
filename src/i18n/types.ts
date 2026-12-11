@@ -14,6 +14,7 @@ export type TranslationKey =
   | 'newtab.search'
   | 'newtab.searchShortcut'
   | 'newtab.showGroups'
+  | 'bookmarks.defaultRoot'
   | 'newtab.scene'
   | 'background.motion.play'
   | 'background.motion.pause'

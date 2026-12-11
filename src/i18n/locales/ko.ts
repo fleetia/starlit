@@ -23,6 +23,7 @@ const ko: Translations = {
   'newtab.searchShortcut':
     '페이지를 한 번 누른 뒤에는 Ctrl+K(Mac은 ⌘K)로도 열 수 있습니다.',
   'newtab.showGroups': '표시할 그룹 고르기',
+  'bookmarks.defaultRoot': '북마크',
   'newtab.scene': '현재 Scene',
   'background.motion.play': '배경 움직임 재생',
   'background.motion.pause': '배경 움직임 일시 정지',

@@ -23,6 +23,7 @@ const ja: Translations = {
   'newtab.searchShortcut':
     'ページを一度クリックした後は Ctrl+K（Mac は ⌘K）でも開けます。',
   'newtab.showGroups': '表示するグループを選ぶ',
+  'bookmarks.defaultRoot': 'ブックマーク',
   'newtab.scene': '現在のScene',
   'background.motion.play': '背景モーションを再生',
   'background.motion.pause': '背景モーションを一時停止',

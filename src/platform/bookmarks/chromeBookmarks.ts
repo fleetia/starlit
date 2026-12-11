@@ -1,6 +1,11 @@
 import type { Bookmark, BookmarkItem } from '../../bookmarks/types';
 
-type ChromeBookmarkNode = chrome.bookmarks.BookmarkTreeNode;
+type ChromeBookmarkNode = Pick<
+  chrome.bookmarks.BookmarkTreeNode,
+  'id' | 'title' | 'unmodifiable' | 'url'
+> & {
+  children?: ChromeBookmarkNode[];
+};
 
 export type WritableBookmarkFolder = {
   id: string;
@@ -29,6 +34,10 @@ export function collectWritableBookmarkFolders(
     ];
   });
 }
+
+// Chrome returns its unnamed top-level root with an empty title. Older
+// Starlit caches stored it with this fixed Korean label.
+const LEGACY_DEFAULT_ROOT_TITLE = '북마크';
 
 export function convertTree(
   nodes: ChromeBookmarkNode[],
@@ -64,7 +73,7 @@ export function convertTree(
       if (items.length > 0 || (children && children.length > 0)) {
         result.push({
           id: node.id,
-          title: node.title || '북마크',
+          title: node.title || LEGACY_DEFAULT_ROOT_TITLE,
           route: currentRoute,
           list: items,
           children,

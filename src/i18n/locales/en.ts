@@ -23,6 +23,7 @@ const en: Translations = {
   'newtab.searchShortcut':
     'After clicking the page, Ctrl+K (⌘K on Mac) also opens search.',
   'newtab.showGroups': 'Choose visible groups',
+  'bookmarks.defaultRoot': 'Bookmarks',
   'newtab.scene': 'Current Scene',
   'background.motion.play': 'Play background motion',
   'background.motion.pause': 'Pause background motion',
