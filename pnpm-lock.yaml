@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@fleetia/lagrange':
-        specifier: ^0.3.0
-        version: 0.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       gifuct-js:
         specifier: ^2.1.2
         version: 2.1.2
@@ -315,8 +315,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fleetia/lagrange@0.3.0':
-    resolution: {integrity: sha512-oY/pdmUNc+r1ZCxcfoFlB37N2m2qgOnFRaKeRiqLKBlRXwxBsNnNx4WR0kIHF0MBs44u9kRXZepbCkgt6IPs6A==, tarball: https://npm.pkg.github.com/download/@fleetia/lagrange/0.3.0/77921545c68542577835aa81fef1cc93f5160e3c}
+  '@fleetia/lagrange@0.4.0':
+    resolution: {integrity: sha512-FtPW5mpKresKV6Sw45VwCL6NiFU3UwsLFHeIOcXwlaEkiXybadmeRGNLzAkYSB+EDxDFCm87w62lw7NOubgYYg==, tarball: https://npm.pkg.github.com/download/@fleetia/lagrange/0.4.0/99556f456ad16f5eb794ce49ac5dbe6639d3ea48}
     engines: {node: '>=22.14.0'}
     peerDependencies:
       react: '>=18.2.0 <20'
@@ -1676,7 +1676,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fleetia/lagrange@0.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@fleetia/lagrange@0.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       clsx: 2.1.1
       react: 19.3.1

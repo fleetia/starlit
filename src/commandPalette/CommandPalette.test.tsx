@@ -84,6 +84,21 @@ describe('CommandPalette', () => {
     });
   });
 
+  it('finds a bookmark by its full pasted URL (#22)', async () => {
+    renderPalette();
+
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    const input = await screen.findByRole('combobox', {
+      name: 'Search Starlit',
+    });
+    fireEvent.change(input, {
+      target: { value: 'https://docs.example.com/reference' },
+    });
+
+    expect(await screen.findByRole('option', { name: /Docs/u })).toBeDefined();
+    expect(screen.queryByText('No results')).toBeNull();
+  });
+
   it('restores focus on Escape and renders the empty state', async () => {
     const { trigger } = renderPalette();
 
