@@ -195,4 +195,101 @@ describe('useGroupPreferences', () => {
       'second',
     ]);
   });
+
+  describe('groups promoted from the unnamed Chrome root', () => {
+    const bar: Bookmark = {
+      id: '1',
+      list: [{ id: 'bar-link', title: 'Docs', url: 'https://docs.test' }],
+      route: ['Bookmarks Bar'],
+      title: 'Bookmarks Bar',
+    };
+    const other: Bookmark = {
+      id: '2',
+      list: [{ id: 'other-link', title: 'Mail', url: 'https://mail.test' }],
+      route: ['Other bookmarks'],
+      title: 'Other bookmarks',
+    };
+    const chromeRoot: Bookmark = {
+      children: [bar, other],
+      id: '0',
+      list: [],
+      route: [],
+      title: 'Bookmarks',
+    };
+
+    it('keeps them hidden when the 2.0.0 root group was hidden', () => {
+      storageState.preferences = [
+        { key: getBookmarkIdKey('0'), visible: false },
+      ];
+
+      const { result } = renderHook(() =>
+        useGroupPreferences([bar, other], [chromeRoot], chromeRoot),
+      );
+
+      expect(result.current.groupPreferences).toEqual([
+        { key: getBookmarkIdKey('1'), visible: false },
+        { key: getBookmarkIdKey('2'), visible: false },
+      ]);
+      expect(result.current.orderedBookmarks).toEqual([]);
+    });
+
+    it('lets a group setting of its own win over the root setting', () => {
+      storageState.preferences = [
+        { key: getBookmarkIdKey('0'), visible: false },
+        { key: getBookmarkIdKey('2'), visible: true },
+      ];
+
+      const { result } = renderHook(() =>
+        useGroupPreferences([bar, other], [chromeRoot], chromeRoot),
+      );
+
+      expect(result.current.orderedBookmarks.map(({ id }) => id)).toEqual([
+        '2',
+      ]);
+    });
+
+    it('shows them when the root has no setting', () => {
+      const { result } = renderHook(() =>
+        useGroupPreferences([bar, other], [chromeRoot], chromeRoot),
+      );
+
+      expect(result.current.orderedBookmarks.map(({ id }) => id)).toEqual([
+        '1',
+        '2',
+      ]);
+    });
+
+    it('ignores the root setting when the groups were not promoted', () => {
+      storageState.preferences = [
+        { key: getBookmarkIdKey('0'), visible: false },
+      ];
+
+      const { result } = renderHook(() =>
+        useGroupPreferences([bar, other], [chromeRoot]),
+      );
+
+      expect(result.current.orderedBookmarks.map(({ id }) => id)).toEqual([
+        '1',
+        '2',
+      ]);
+    });
+
+    it('saves the inherited value explicitly when another group is toggled', async () => {
+      storageState.preferences = [
+        { key: getBookmarkIdKey('0'), visible: false },
+      ];
+
+      const { result } = renderHook(() =>
+        useGroupPreferences([bar, other], [chromeRoot], chromeRoot),
+      );
+      await act(async () => {
+        await result.current.toggleVisibility(getBookmarkIdKey('2'));
+      });
+
+      expect(storageState.preferences).toEqual([
+        { key: getBookmarkIdKey('1'), visible: false },
+        { key: getBookmarkIdKey('2'), visible: true },
+      ]);
+    });
+  });
 });

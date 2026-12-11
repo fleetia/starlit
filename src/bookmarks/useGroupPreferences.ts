@@ -33,9 +33,35 @@ function collectCanonicalRouteKeys(
   return keys;
 }
 
+function getStoredVisibility(
+  bookmark: Bookmark,
+  visibilityMap: ReadonlyMap<string, boolean>,
+  canonicalRouteKeys: ReadonlySet<string>,
+): boolean | undefined {
+  const route = bookmark.route ?? [bookmark.title];
+  const legacyVisibility = canUseLegacyBookmarkRouteKey(
+    route,
+    canonicalRouteKeys,
+  )
+    ? visibilityMap.get(getLegacyGroupKey(bookmark))
+    : undefined;
+
+  return (
+    visibilityMap.get(getGroupKey(bookmark)) ??
+    visibilityMap.get(getRouteGroupKey(bookmark)) ??
+    legacyVisibility
+  );
+}
+
+/**
+ * @param promotedFrom 기본 시작 위치에서 자식 폴더들을 그룹으로 펼쳐 보여 준 Chrome 루트.
+ * 2.0.0에서는 이 루트가 그룹 하나로 보였으므로, 자식 그룹에 저장된 값이 없으면
+ * 루트에 저장된 표시 여부를 이어받는다.
+ */
 export function useGroupPreferences(
   bookmarks: Bookmark[],
   knownBookmarks: Bookmark[] = bookmarks,
+  promotedFrom: Bookmark | null = null,
 ): UseGroupPreferencesReturn {
   const {
     isLoaded,
@@ -51,29 +77,25 @@ export function useGroupPreferences(
   const reconciled = useMemo(() => {
     const visibilityMap = new Map(preferences.map((p) => [p.key, p.visible]));
     const canonicalRouteKeys = collectCanonicalRouteKeys(knownBookmarks);
+    const promotedKeys = new Set(
+      (promotedFrom?.children ?? []).map((child) => getGroupKey(child)),
+    );
+    const inheritedVisibility = promotedFrom
+      ? getStoredVisibility(promotedFrom, visibilityMap, canonicalRouteKeys)
+      : undefined;
 
     return bookmarks.map((b) => {
       const key = getGroupKey(b);
-      const routeKey = getRouteGroupKey(b);
-      const legacyKey = getLegacyGroupKey(b);
-      const route = b.route ?? [b.title];
-      const legacyVisibility = canUseLegacyBookmarkRouteKey(
-        route,
-        canonicalRouteKeys,
-      )
-        ? visibilityMap.get(legacyKey)
-        : undefined;
 
       return {
         key,
         visible:
-          visibilityMap.get(key) ??
-          visibilityMap.get(routeKey) ??
-          legacyVisibility ??
+          getStoredVisibility(b, visibilityMap, canonicalRouteKeys) ??
+          (promotedKeys.has(key) ? inheritedVisibility : undefined) ??
           true,
       };
     });
-  }, [bookmarks, knownBookmarks, preferences]);
+  }, [bookmarks, knownBookmarks, preferences, promotedFrom]);
 
   const orderedBookmarks = useMemo(() => {
     const byKey = new Map(bookmarks.map((b) => [getGroupKey(b), b]));

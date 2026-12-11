@@ -28,6 +28,7 @@ import { getGroupKey } from '../bookmarks/bookmarkRoute';
 import {
   applySiblingOrder,
   getBookmarksAtRoot,
+  getUnnamedChromeRoot,
 } from '../bookmarks/bookmarkTree';
 import { useBookmarkActions } from '../bookmarks/useBookmarkActions';
 import { useBookmarks } from '../bookmarks/useBookmarks';
@@ -280,6 +281,10 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
     () => getBookmarksAtRoot(orderedTree, rootPath, rootId, siblingOrder),
     [orderedTree, rootId, rootPath, siblingOrder],
   );
+  const promotedChromeRoot = useMemo(
+    () => (rootPath.length === 0 ? getUnnamedChromeRoot(orderedTree) : null),
+    [orderedTree, rootPath],
+  );
   const hasBookmarks = useMemo(
     () => flattenItems(bookmarks).length > 0,
     [bookmarks],
@@ -290,7 +295,7 @@ export function App({ locale, onLocaleChange }: AppProps): ReactElement {
     isLoaded: areGroupPreferencesLoaded,
     orderedBookmarks,
     updateGroupPreferences,
-  } = useGroupPreferences(rootBookmarks, orderedTree);
+  } = useGroupPreferences(rootBookmarks, orderedTree, promotedChromeRoot);
   const overlayImageActions = useOverlayImageActions({
     isDisabled:
       isSettingsOpen ||
