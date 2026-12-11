@@ -167,6 +167,7 @@ export function CommandPalette({
           onValueChange={handleValueChange}
           options={options}
           placeholder={copy.placeholder}
+          shouldFilter={false}
         />
         <p className={styles.hint}>{copy.hint}</p>
       </div>
