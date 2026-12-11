@@ -91,17 +91,13 @@ vi.mock('../platform/storage/mediaStorage', () => ({
 
     keys.forEach((key) => delete mockState.overlayMedia[key]);
   }),
-  listMediaKeys: vi.fn(
-    async (prefix = ''): Promise<string[]> =>
-      Object.keys(mockState.overlayMedia).filter((key) =>
-        key.startsWith(prefix),
-      ),
+  listMediaKeys: vi.fn(async (prefix = ''): Promise<string[]> =>
+    Object.keys(mockState.overlayMedia).filter((key) => key.startsWith(prefix)),
   ),
-  loadMediaBlob: vi.fn(
-    async (key: string): Promise<Blob | null> =>
-      key === 'backgroundMedia'
-        ? mockState.media
-        : (mockState.overlayMedia[key] ?? null),
+  loadMediaBlob: vi.fn(async (key: string): Promise<Blob | null> =>
+    key === 'backgroundMedia'
+      ? mockState.media
+      : (mockState.overlayMedia[key] ?? null),
   ),
   saveMedia: vi.fn(async (key: string, blob: Blob): Promise<string> => {
     if (key === 'backgroundMedia') {
