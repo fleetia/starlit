@@ -115,7 +115,8 @@ describe('initializeFirstInstallState', () => {
 describe('onInstalled', () => {
   it('does not initialize tutorial state during an extension update', () => {
     onInstalledListener({
-      reason: 'update' as chrome.runtime.OnInstalledReason,
+      previousVersion: '1.0.0',
+      reason: 'update',
     });
 
     expect(backgroundMocks.syncSet).not.toHaveBeenCalled();

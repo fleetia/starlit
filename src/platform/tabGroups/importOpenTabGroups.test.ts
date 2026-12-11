@@ -32,7 +32,7 @@ const bookmarksGetChildren =
 const bookmarksCreate =
   vi.fn<
     (
-      bookmark: chrome.bookmarks.BookmarkCreateArg,
+      bookmark: chrome.bookmarks.CreateDetails,
     ) => Promise<chrome.bookmarks.BookmarkTreeNode>
   >();
 const bookmarksRemoveTree = vi.fn<(id: string) => Promise<void>>();
@@ -42,6 +42,7 @@ function createGroup(id: number, title?: string): chrome.tabGroups.TabGroup {
     collapsed: false,
     color: 'blue',
     id,
+    shared: false,
     title,
     windowId: 1,
   };
@@ -58,11 +59,13 @@ function createTab(
     audible: false,
     autoDiscardable: true,
     discarded: false,
+    frozen: false,
     groupId,
     height: 800,
     highlighted: false,
     incognito: false,
     index,
+    lastAccessed: 0,
     mutedInfo: { muted: false },
     pinned: false,
     selected: false,
@@ -182,10 +185,17 @@ describe('getBookmarkDestinations', () => {
         children: [
           {
             children: [
-              { children: [], id: 'empty', parentId: 'bar', title: 'Empty' },
+              {
+                children: [],
+                id: 'empty',
+                parentId: 'bar',
+                syncing: false,
+                title: 'Empty',
+              },
             ],
             id: 'bar',
             parentId: '0',
+            syncing: false,
             title: 'Bookmarks Bar',
           },
           {
@@ -194,16 +204,19 @@ describe('getBookmarkDestinations', () => {
                 children: [],
                 id: 'managed-child',
                 parentId: 'managed',
+                syncing: false,
                 title: 'Managed child',
               },
             ],
             id: 'managed',
             parentId: '0',
+            syncing: false,
             title: 'Managed',
             unmodifiable: 'managed',
           },
         ],
         id: '0',
+        syncing: false,
         title: '',
       },
     ]);
@@ -243,7 +256,13 @@ describe('getBookmarkDestinations', () => {
 describe('importOpenTabGroups', () => {
   it('skips a group without bookmarkable URLs without creating an empty folder', async () => {
     bookmarksGetSubTree.mockResolvedValue([
-      { children: [], id: 'destination', parentId: '0', title: 'Destination' },
+      {
+        children: [],
+        id: 'destination',
+        parentId: '0',
+        syncing: false,
+        title: 'Destination',
+      },
     ]);
     bookmarksGetChildren.mockResolvedValue([]);
     tabGroupsGet.mockResolvedValue(createGroup(1, 'Unavailable'));
@@ -278,11 +297,17 @@ describe('importOpenTabGroups', () => {
 
   it('revalidates groups, suffixes collisions, rolls back one failure, and keeps other results', async () => {
     bookmarksGetSubTree.mockResolvedValue([
-      { children: [], id: 'destination', parentId: '0', title: 'Destination' },
+      {
+        children: [],
+        id: 'destination',
+        parentId: '0',
+        syncing: false,
+        title: 'Destination',
+      },
     ]);
     bookmarksGetChildren.mockResolvedValue([
-      { children: [], id: 'existing-1', title: 'Work' },
-      { children: [], id: 'existing-2', title: 'Work (2)' },
+      { children: [], id: 'existing-1', syncing: false, title: 'Work' },
+      { children: [], id: 'existing-2', syncing: false, title: 'Work (2)' },
     ]);
     tabGroupsGet.mockImplementation(async (groupId) => {
       if (groupId === 3) {
@@ -305,6 +330,7 @@ describe('importOpenTabGroups', () => {
           children: [],
           id: bookmark.title === 'Work (3)' ? 'work-folder' : 'research-folder',
           parentId: 'destination',
+          syncing: false,
           title: bookmark.title ?? '',
         };
       }
@@ -314,6 +340,7 @@ describe('importOpenTabGroups', () => {
       return {
         id: 'bookmark',
         parentId: bookmark.parentId,
+        syncing: false,
         title: bookmark.title ?? '',
         url: bookmark.url,
       };
