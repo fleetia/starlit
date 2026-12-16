@@ -121,6 +121,33 @@ afterEach((): void => {
   vi.unstubAllEnvs();
 });
 
+type BookmarkEvent = {
+  addListener: (listener: () => void) => void;
+  removeListener: (listener: () => void) => void;
+  emit: () => void;
+  listeners: Set<() => void>;
+};
+
+function bookmarkEvent(): BookmarkEvent {
+  const listeners = new Set<() => void>();
+  return {
+    addListener: (listener: () => void): void => {
+      listeners.add(listener);
+    },
+    removeListener: (listener: () => void): void => {
+      listeners.delete(listener);
+    },
+    emit: (): void => listeners.forEach((listener) => listener()),
+    listeners,
+  };
+}
+
+async function tick(): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150);
+  });
+}
+
 describe('useBookmarks', () => {
   it('coalesces changes, refreshes on return and stops watching on unmount', async () => {
     vi.stubEnv('DEV', false);
@@ -128,23 +155,13 @@ describe('useBookmarks', () => {
     const visibility = vi
       .spyOn(document, 'visibilityState', 'get')
       .mockReturnValue('visible');
-    const listeners = new Set<() => void>();
-    const onCreated = {
-      addListener: (listener: () => void) => listeners.add(listener),
-      removeListener: (listener: () => void) => listeners.delete(listener),
-    };
+    const onCreated = bookmarkEvent();
+    const { emit, listeners } = onCreated;
     vi.stubGlobal('chrome', { bookmarks: { onCreated } });
     const { result, unmount, rerender } = renderHook(() =>
       useBookmarks('북마크'),
     );
     await flushBookmarkEffects();
-    const emit = (): void => listeners.forEach((listener) => listener());
-    const tick = async (): Promise<void> => {
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(150);
-      });
-    };
-
     const added = { id: 'new', title: 'New link', url: 'https://example.org' };
     const updated = structuredClone(INITIAL_BOOKMARKS);
     updated[0]?.list?.push(added);
@@ -157,6 +174,13 @@ describe('useBookmarks', () => {
     expect(result.current.bookmarks[0]?.list).toContainEqual(
       expect.objectContaining(added),
     );
+
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(2);
 
     visibility.mockReturnValue('hidden');
     emit();
@@ -173,6 +197,45 @@ describe('useBookmarks', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await tick();
     expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(3);
+  });
+
+  it('defers only creates during import and catches up once when visible', async () => {
+    vi.stubEnv('DEV', false);
+    vi.useFakeTimers();
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('visible');
+    const bookmarks = {
+      onCreated: bookmarkEvent(),
+      onImportBegan: bookmarkEvent(),
+      onImportEnded: bookmarkEvent(),
+      onRemoved: bookmarkEvent(),
+    };
+    vi.stubGlobal('chrome', { bookmarks });
+    const { unmount } = renderHook(() => useBookmarks('북마크'));
+    await flushBookmarkEffects();
+    bookmarks.onCreated.emit();
+    bookmarks.onImportBegan.emit();
+    for (let n = 0; n < 3; n += 1) {
+      bookmarks.onCreated.emit();
+      await tick();
+    }
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(1);
+    bookmarks.onRemoved.emit();
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('hidden');
+    bookmarks.onCreated.emit();
+    bookmarks.onImportEnded.emit();
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(3);
+    unmount();
+    for (const event of Object.values(bookmarks))
+      expect(event.listeners.size).toBe(0);
   });
 
   it('ignores a stale tree that finishes after a newer refresh', async () => {

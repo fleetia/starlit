@@ -58,28 +58,63 @@ function watchChromeBookmarks(refresh: () => Promise<void>): () => void {
     return () => undefined;
   }
 
-  const events = [
-    chrome.bookmarks.onCreated,
-    chrome.bookmarks.onRemoved,
-    chrome.bookmarks.onChanged,
-    chrome.bookmarks.onMoved,
-    chrome.bookmarks.onChildrenReordered,
-    chrome.bookmarks.onImportEnded,
-  ];
+  const {
+    onCreated,
+    onRemoved,
+    onChanged,
+    onMoved,
+    onChildrenReordered,
+    onImportBegan,
+    onImportEnded,
+  } = chrome.bookmarks;
+  const changes = [onRemoved, onChanged, onMoved, onChildrenReordered];
   let timer: number | undefined;
+  let pendingCreate = false;
+  let dirty = false;
+  let importing = false;
   const schedule = (): void => {
     window.clearTimeout(timer);
-    if (document.visibilityState === 'visible') {
-      timer = window.setTimeout(() => void refresh(), 100);
+    if (
+      (dirty || (pendingCreate && !importing)) &&
+      document.visibilityState === 'visible'
+    ) {
+      timer = window.setTimeout(() => {
+        dirty = false;
+        pendingCreate = false;
+        void refresh();
+      }, 100);
     }
   };
+  const markDirty = (): void => {
+    dirty = true;
+    schedule();
+  };
+  const handleCreate = (): void => {
+    if (importing) return;
+    pendingCreate = true;
+    schedule();
+  };
+  const beginImport = (): void => {
+    importing = true;
+    // Defer queued creates too. Other changes still schedule normally.
+    if (!dirty) window.clearTimeout(timer);
+  };
+  const endImport = (): void => {
+    importing = false;
+    markDirty();
+  };
 
-  for (const event of events) event?.addListener(schedule);
-  // Hidden tabs catch up on return instead of all writing the same cache.
+  onCreated?.addListener(handleCreate);
+  onImportBegan?.addListener(beginImport);
+  onImportEnded?.addListener(endImport);
+  for (const event of changes) event?.addListener(markDirty);
   document.addEventListener('visibilitychange', schedule);
   return () => {
     window.clearTimeout(timer);
-    for (const event of events) event?.removeListener(schedule);
+    onCreated?.removeListener(handleCreate);
+    onImportBegan?.removeListener(beginImport);
+    onImportEnded?.removeListener(endImport);
+    for (const event of changes) event?.removeListener(markDirty);
     document.removeEventListener('visibilitychange', schedule);
   };
 }

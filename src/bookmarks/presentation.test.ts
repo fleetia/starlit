@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getBookmarkEntries,
-  getCurrentFolder,
+  resolveFolderPath,
   paginateBookmarkEntries,
 } from './presentation';
 import type { Bookmark } from './types';
@@ -46,6 +46,19 @@ describe('bookmark presentation', () => {
     expect(page.entries.map((entry) => entry.data.title)).toEqual(['Two']);
   });
 
+  it('stops at the last valid ancestor rather than skipping a moved segment', () => {
+    const child = { id: 'b', title: 'Moved' };
+    const parent = { id: 'a', title: 'Renamed', children: [child] };
+    const updated = { ...ROOT, children: [parent] };
+    const path = [
+      { id: 'a', title: 'Old' },
+      { id: 'gone', title: 'Gone' },
+      child,
+    ];
+    expect(resolveFolderPath(updated, path)).toEqual([parent]);
+    expect(resolveFolderPath(updated, [child])).toEqual([]);
+  });
+
   it('resolves a deep folder path by stable id', () => {
     const levelOne = ROOT.children?.[0];
     const levelTwo = levelOne?.children?.[0];
@@ -53,7 +66,9 @@ describe('bookmark presentation', () => {
     expect(levelOne).toBeDefined();
     expect(levelTwo).toBeDefined();
     expect(
-      getCurrentFolder(ROOT, [levelOne as Bookmark, levelTwo as Bookmark]).id,
+      resolveFolderPath(ROOT, [levelOne as Bookmark, levelTwo as Bookmark]).at(
+        -1,
+      )?.id,
     ).toBe('level-2');
   });
 });

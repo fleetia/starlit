@@ -1,5 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 
+import { getGroupKey } from './bookmarkRoute';
+import { resolveFolderPath } from './presentation';
 import type { Bookmark } from './types';
 
 type UseBookmarkGroupNavigationReturn = {
@@ -14,14 +16,27 @@ type UseBookmarkGroupNavigationReturn = {
 };
 
 export function useBookmarkGroupNavigation(
-  groupCount: number,
+  groups: readonly Bookmark[],
 ): UseBookmarkGroupNavigationReturn {
   const [pages, setPages] = useState<Record<string, number>>({});
-  const [folderPaths, setFolderPaths] = useState<Record<string, Bookmark[]>>(
-    {},
-  );
+  const [savedPaths, setFolderPaths] = useState<Record<string, Bookmark[]>>({});
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const groupRailRef = useRef<HTMLDivElement>(null);
+
+  const groupCount = groups.length;
+  const folderPaths: Record<string, Bookmark[]> = {};
+  for (const group of groups) {
+    const key = getGroupKey(group);
+    const saved = savedPaths[key];
+    if (!saved) continue;
+    const path = resolveFolderPath(group, saved);
+    folderPaths[key] = path;
+    if (path.length < saved.length) {
+      // Forget the invalid tail, even if the folder later moves back.
+      setFolderPaths((previous) => ({ ...previous, [key]: path }));
+      setPage(key, 0);
+    }
+  }
 
   function setPage(groupKey: string, page: number): void {
     setPages((previous) => ({ ...previous, [groupKey]: page }));
