@@ -116,10 +116,92 @@ beforeEach((): void => {
 });
 
 afterEach((): void => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 describe('useBookmarks', () => {
+  it('coalesces changes, refreshes on return and stops watching on unmount', async () => {
+    vi.stubEnv('DEV', false);
+    vi.useFakeTimers();
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('visible');
+    const listeners = new Set<() => void>();
+    const onCreated = {
+      addListener: (listener: () => void) => listeners.add(listener),
+      removeListener: (listener: () => void) => listeners.delete(listener),
+    };
+    vi.stubGlobal('chrome', { bookmarks: { onCreated } });
+    const { result, unmount, rerender } = renderHook(() =>
+      useBookmarks('북마크'),
+    );
+    await flushBookmarkEffects();
+    const emit = (): void => listeners.forEach((listener) => listener());
+    const tick = async (): Promise<void> => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(150);
+      });
+    };
+
+    const added = { id: 'new', title: 'New link', url: 'https://example.org' };
+    const updated = structuredClone(INITIAL_BOOKMARKS);
+    updated[0]?.list?.push(added);
+    chromeBookmarkMocks.convertTree.mockReturnValue(updated);
+    emit();
+    emit();
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(2);
+    rerender();
+    expect(result.current.bookmarks[0]?.list).toContainEqual(
+      expect.objectContaining(added),
+    );
+
+    visibility.mockReturnValue('hidden');
+    emit();
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(3);
+
+    emit();
+    unmount();
+    expect(listeners.size).toBe(0);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await tick();
+    expect(chromeBookmarkMocks.getTree).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores a stale tree that finishes after a newer refresh', async () => {
+    const { result } = renderHook(() => useBookmarks('북마크'));
+    await flushBookmarkEffects();
+    let finish = (): void => undefined;
+    chromeBookmarkMocks.getTree.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve([]);
+      }),
+    );
+    const earlier = result.current.refreshBookmarks();
+    await act(async () => {
+      await result.current.refreshBookmarks();
+      finish();
+      await earlier;
+    });
+    expect(storageState.setBookmarks).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not subscribe to Chrome when using the development tree', async () => {
+    vi.stubEnv('DEV', true);
+    const addListener = vi.fn();
+    vi.stubGlobal('chrome', { bookmarks: { onCreated: { addListener } } });
+    renderHook(() => useBookmarks('북마크'));
+    await flushBookmarkEffects();
+    expect(addListener).not.toHaveBeenCalled();
+  });
+
   it('reports loaded only after the Chrome bookmark source finishes', async () => {
     chromeBookmarkMocks.convertTree.mockReturnValueOnce([]);
     let resolveTree: (tree: chrome.bookmarks.BookmarkTreeNode[]) => void = () =>

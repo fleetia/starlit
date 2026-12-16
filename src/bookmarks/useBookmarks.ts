@@ -49,6 +49,41 @@ function resolveFolderFavicons(
   };
 }
 
+function watchChromeBookmarks(refresh: () => Promise<void>): () => void {
+  if (
+    import.meta.env.DEV ||
+    typeof chrome === 'undefined' ||
+    !chrome.bookmarks
+  ) {
+    return () => undefined;
+  }
+
+  const events = [
+    chrome.bookmarks.onCreated,
+    chrome.bookmarks.onRemoved,
+    chrome.bookmarks.onChanged,
+    chrome.bookmarks.onMoved,
+    chrome.bookmarks.onChildrenReordered,
+    chrome.bookmarks.onImportEnded,
+  ];
+  let timer: number | undefined;
+  const schedule = (): void => {
+    window.clearTimeout(timer);
+    if (document.visibilityState === 'visible') {
+      timer = window.setTimeout(() => void refresh(), 100);
+    }
+  };
+
+  for (const event of events) event?.addListener(schedule);
+  // Hidden tabs catch up on return instead of all writing the same cache.
+  document.addEventListener('visibilitychange', schedule);
+  return () => {
+    window.clearTimeout(timer);
+    for (const event of events) event?.removeListener(schedule);
+    document.removeEventListener('visibilitychange', schedule);
+  };
+}
+
 export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   const {
     value: bookmarks,
@@ -62,6 +97,7 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   );
   const [favicons, setFavicons] = useState<Record<string, string>>({});
   const [isLoaded, setIsLoaded] = useState(false);
+  const refreshVersionRef = useRef(0);
   const faviconCommitVersionRef = useRef(0);
 
   const commitFavicons = useCallback(
@@ -73,10 +109,14 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   );
 
   const refreshBookmarks = useCallback(async (): Promise<void> => {
+    const version = ++refreshVersionRef.current;
     const tree = await chromeBookmarks.getTree();
+    if (version !== refreshVersionRef.current) return;
     const converted = convertTree(tree);
     await setBookmarks(converted);
-    commitFavicons(await cacheFavicons(flattenItems(converted)));
+    if (version !== refreshVersionRef.current) return;
+    const cached = await cacheFavicons(flattenItems(converted));
+    if (version === refreshVersionRef.current) commitFavicons(cached);
   }, [commitFavicons, setBookmarks]);
 
   useEffect(() => {
@@ -111,10 +151,13 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
       }
     };
 
+    const stopWatching = watchChromeBookmarks(syncFromChrome);
     void syncFromChrome();
 
     return () => {
       isActive = false;
+      refreshVersionRef.current += 1;
+      stopWatching();
     };
   }, [isStorageLoaded, refreshBookmarks]);
 
