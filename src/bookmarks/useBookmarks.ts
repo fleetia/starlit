@@ -49,6 +49,76 @@ function resolveFolderFavicons(
   };
 }
 
+function watchChromeBookmarks(refresh: () => Promise<void>): () => void {
+  if (
+    import.meta.env.DEV ||
+    typeof chrome === 'undefined' ||
+    !chrome.bookmarks
+  ) {
+    return () => undefined;
+  }
+
+  const {
+    onCreated,
+    onRemoved,
+    onChanged,
+    onMoved,
+    onChildrenReordered,
+    onImportBegan,
+    onImportEnded,
+  } = chrome.bookmarks;
+  const changes = [onRemoved, onChanged, onMoved, onChildrenReordered];
+  let timer: number | undefined;
+  let pendingCreate = false;
+  let dirty = false;
+  let importing = false;
+  const schedule = (): void => {
+    window.clearTimeout(timer);
+    if (
+      (dirty || (pendingCreate && !importing)) &&
+      document.visibilityState === 'visible'
+    ) {
+      timer = window.setTimeout(() => {
+        dirty = false;
+        pendingCreate = false;
+        void refresh();
+      }, 100);
+    }
+  };
+  const markDirty = (): void => {
+    dirty = true;
+    schedule();
+  };
+  const handleCreate = (): void => {
+    if (importing) return;
+    pendingCreate = true;
+    schedule();
+  };
+  const beginImport = (): void => {
+    importing = true;
+    // Defer queued creates too. Other changes still schedule normally.
+    if (!dirty) window.clearTimeout(timer);
+  };
+  const endImport = (): void => {
+    importing = false;
+    markDirty();
+  };
+
+  onCreated?.addListener(handleCreate);
+  onImportBegan?.addListener(beginImport);
+  onImportEnded?.addListener(endImport);
+  for (const event of changes) event?.addListener(markDirty);
+  document.addEventListener('visibilitychange', schedule);
+  return () => {
+    window.clearTimeout(timer);
+    onCreated?.removeListener(handleCreate);
+    onImportBegan?.removeListener(beginImport);
+    onImportEnded?.removeListener(endImport);
+    for (const event of changes) event?.removeListener(markDirty);
+    document.removeEventListener('visibilitychange', schedule);
+  };
+}
+
 export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   const {
     value: bookmarks,
@@ -62,6 +132,7 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   );
   const [favicons, setFavicons] = useState<Record<string, string>>({});
   const [isLoaded, setIsLoaded] = useState(false);
+  const refreshVersionRef = useRef(0);
   const faviconCommitVersionRef = useRef(0);
 
   const commitFavicons = useCallback(
@@ -73,10 +144,14 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
   );
 
   const refreshBookmarks = useCallback(async (): Promise<void> => {
+    const version = ++refreshVersionRef.current;
     const tree = await chromeBookmarks.getTree();
+    if (version !== refreshVersionRef.current) return;
     const converted = convertTree(tree);
     await setBookmarks(converted);
-    commitFavicons(await cacheFavicons(flattenItems(converted)));
+    if (version !== refreshVersionRef.current) return;
+    const cached = await cacheFavicons(flattenItems(converted));
+    if (version === refreshVersionRef.current) commitFavicons(cached);
   }, [commitFavicons, setBookmarks]);
 
   useEffect(() => {
@@ -111,10 +186,13 @@ export function useBookmarks(defaultRootTitle: string): UseBookmarksReturn {
       }
     };
 
+    const stopWatching = watchChromeBookmarks(syncFromChrome);
     void syncFromChrome();
 
     return () => {
       isActive = false;
+      refreshVersionRef.current += 1;
+      stopWatching();
     };
   }, [isStorageLoaded, refreshBookmarks]);
 

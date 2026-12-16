@@ -24,18 +24,23 @@ export function getBookmarkEntries(folder: Bookmark): BookmarkEntry[] {
   ];
 }
 
-export function getCurrentFolder(
+export function resolveFolderPath(
   folder: Bookmark,
   path: readonly Bookmark[],
-): Bookmark {
-  return path.reduce((current, segment) => {
+): Bookmark[] {
+  const resolved: Bookmark[] = [];
+  let current = folder;
+  for (const segment of path) {
     const next = current.children?.find((candidate) =>
       segment.id
         ? candidate.id === segment.id
         : candidate.title === segment.title,
     );
-    return next ?? current;
-  }, folder);
+    if (!next) break;
+    resolved.push(next);
+    current = next;
+  }
+  return resolved;
 }
 
 export function paginateBookmarkEntries(

@@ -9,9 +9,14 @@ const CHILD_FOLDER: Bookmark = {
   title: 'Child',
 };
 
+const GROUPS = [
+  { title: 'first', children: [CHILD_FOLDER] },
+  { title: 'second' },
+];
+
 describe('useBookmarkGroupNavigation', () => {
   it('keeps folder paths and pages by group while resetting navigation pages', () => {
-    const { result } = renderHook(() => useBookmarkGroupNavigation(2));
+    const { result } = renderHook(() => useBookmarkGroupNavigation(GROUPS));
 
     act(() => {
       result.current.setPage('first', 2);
@@ -30,8 +35,28 @@ describe('useBookmarkGroupNavigation', () => {
     expect(result.current.pages).toEqual({ first: 0, second: 1 });
   });
 
+  it('preserves a renamed path and page, then drops a missing folder permanently', () => {
+    const { result, rerender } = renderHook(
+      (groups: Bookmark[]) => useBookmarkGroupNavigation(groups),
+      { initialProps: GROUPS },
+    );
+    act(() => {
+      result.current.enterFolder('first', CHILD_FOLDER);
+      result.current.setPage('first', 1);
+    });
+    const renamed = { ...CHILD_FOLDER, title: 'Renamed' };
+    rerender([{ title: 'first', children: [renamed] }]);
+    expect(result.current.folderPaths.first).toEqual([renamed]);
+    expect(result.current.pages.first).toBe(1);
+    rerender([{ title: 'first' }]);
+    expect(result.current.folderPaths.first).toEqual([]);
+    expect(result.current.pages.first).toBe(0);
+    rerender(GROUPS);
+    expect(result.current.folderPaths.first).toEqual([]);
+  });
+
   it('wraps paged group navigation and scrolls the selected group into view', () => {
-    const { result } = renderHook(() => useBookmarkGroupNavigation(2));
+    const { result } = renderHook(() => useBookmarkGroupNavigation(GROUPS));
     const rail = document.createElement('div');
     const firstGroup = document.createElement('section');
     const secondGroup = document.createElement('section');

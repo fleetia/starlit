@@ -18,7 +18,6 @@ import type { ExpandedGroupsLayout } from '../layout/useExpandedGroupsLayout';
 import { BookmarkGroup } from './BookmarkGroup';
 import { OpenBookmarkTabGroupOverlay } from './OpenBookmarkTabGroupOverlay';
 import { getGroupKey } from './bookmarkRoute';
-import { getCurrentFolder } from './presentation';
 import type { Bookmark, BookmarkItem, BookmarkLayout } from './types';
 import { useBookmarkGroupNavigation } from './useBookmarkGroupNavigation';
 import {
@@ -103,7 +102,7 @@ export function BookmarkGroupsView({
     pages,
     scrollToGroup,
     setPage,
-  } = useBookmarkGroupNavigation(groups.length);
+  } = useBookmarkGroupNavigation(groups);
   const groupDescriptors = useMemo<BookmarkGroupDescriptor[]>(
     () =>
       groups.map((folder) => ({
@@ -138,7 +137,7 @@ export function BookmarkGroupsView({
   ): ReactElement {
     const { folder, key: groupKey } = descriptor;
     const path = folderPaths[groupKey] ?? [];
-    const currentFolder = getCurrentFolder(folder, path);
+    const currentFolder = path.at(-1) ?? folder;
 
     return (
       <BookmarkGroup
